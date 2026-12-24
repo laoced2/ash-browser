@@ -56,17 +56,11 @@ jobs:
           /usr/bin/ls -alh gradle/build/app/outputs/apk/forkRelease/
 
       - name: Create signed APKs
-        uses: akliuxingyuan/sign-android-release@v2.0.1
-        with:
-          releaseDir: gradle/build/app/outputs/apk/forkRelease/
-          signingKey: ${{ secrets.DEBUG_SIGNING_KEY }}
-          keyAlias: ${{ secrets.DEBUG_ALIAS }}
-          keyStorePassword: ${{ secrets.DEBUG_KEY_STORE_PASSWORD }}
-          keyPassword: ${{ secrets.DEBUG_KEY_PASSWORD }}
-
-      - name: Debug
         run: |
-          /usr/bin/ls -alh gradle/build/app/outputs/apk/forkRelease/
+          keytool -genkeypair -keystore /tmp/k.jks -alias k -keyalg RSA -keysize 2048 -validity 10000 -storepass android123 -keypass android123 -dname "CN=Android"
+          S=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort | tail -1)
+          for f in gradle/build/app/outputs/apk/forkRelease/*unsigned.apk; do "$S" sign --ks /tmp/k.jks --ks-pass pass:android123 --key-pass pass:android123 --out "${f/-unsigned/}" "$f"; done
+          ls -alh gradle/build/app/outputs/apk/forkRelease/
 
       - name: Upload arm64 apk
         uses: actions/upload-artifact@v7
